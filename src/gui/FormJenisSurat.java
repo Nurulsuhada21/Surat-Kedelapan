@@ -4,9 +4,17 @@ import dao.JenisSuratDao;
 import exception.AppException;
 import model.Jenis_surat;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
 import java.util.List;
+import javax.swing.JLabel;
 
 public class FormJenisSurat extends BaseForm {
 
@@ -15,6 +23,7 @@ public class FormJenisSurat extends BaseForm {
     // JANGAN diberi nilai awal di sini - lihat kotak peringatan di atas.
     private JTextField txtKode;
     private JTextField txtNama;
+    private JTextField txtCariNama;
     private JTextField txtSyarat;
     private JTextField txtLamaProsesHari;
 
@@ -33,6 +42,7 @@ public class FormJenisSurat extends BaseForm {
         txtNama = new JTextField();
         txtSyarat = new JTextField();
         txtLamaProsesHari = new JTextField();
+        txtCariNama = new JTextField(14);
 
         String[] label = {"Kode", "Nama", "Syarat", "Lama_proses_hari"};
         JComponent[] isian = {txtKode, txtNama, txtSyarat, txtLamaProsesHari};
@@ -65,6 +75,20 @@ public class FormJenisSurat extends BaseForm {
         panelTombol.add(btnUbah);
         panelTombol.add(btnHapus);
 
+        JButton btnCari = new JButton("Cari Surat");
+        JButton btnSemua = new JButton("Tampilkan semua");
+        btnCari.addActionListener(e -> cariNama());
+        btnSemua.addActionListener(e -> {
+            txtCariNama.setText("");
+            muatTabel();
+        });
+
+        JPanel panelCari = new JPanel();
+        panelCari.add(new JLabel("Surat: "));
+        panelCari.add(txtCariNama);
+        panelCari.add(btnCari);
+        panelCari.add(btnSemua);
+
         JPanel atas = new JPanel(new BorderLayout());
         atas.add(panelIsian("Isian Jenis Surat", label, isian), BorderLayout.CENTER);
         atas.add(panelTombol, BorderLayout.SOUTH);
@@ -72,8 +96,31 @@ public class FormJenisSurat extends BaseForm {
         setLayout(new BorderLayout(8, 8));
         add(atas, BorderLayout.NORTH);
         add(new JScrollPane(tabel), BorderLayout.CENTER);
+        add(panelCari, BorderLayout.SOUTH);
+    }
+    private void cariNama() {
+        String nama = txtCariNama.getText().trim();
+
+        if (nama.isEmpty()) {
+            muatTabel();
+            return;
+        }
+
+        try {
+            List<Jenis_surat> hasil = dao.cariNama(nama);
+
+            model.isiUlang(hasil);
+
+            if (hasil.isEmpty()) {
+                pesan("Tidak ada jenis surat dengan nama " + nama);
+            }
+
+        } catch (AppException e) {
+            tampilkanKesalahan(e);
+        }
     }
     private void muatTabel() {
+
         try {
             List<Jenis_surat> daftar = dao.ambilSemua();
             model.isiUlang(daftar);

@@ -1,8 +1,8 @@
 package gui;
 
-import dao.PengajuanDao;
 import exception.AppException;
 import exception.ValidationException;
+import dao.PengajuanDao;
 import model.Pengajuan;
 
 import javax.swing.*;
@@ -20,13 +20,14 @@ public class FormPengajuan extends BaseForm {
     private JTextField txtStatus;
     private JTextField txtTanggalSelesai;
     private JTextField txtPetugas_id;
+    private JTextField txtCariStatus;
 
     private GenericTableModel<Pengajuan> model;
     private JTable tabel;
     private int idTerpilih;
 
     public FormPengajuan() {
-        super("Data Pengajuan Surat", 720, 440);
+        super("Data Pengajuan Surat", 720, 480);
         muatTabel();
     }
 
@@ -38,6 +39,7 @@ public class FormPengajuan extends BaseForm {
         txtStatus = new JTextField();
         txtTanggalSelesai = new JTextField();
         txtPetugas_id = new JTextField();
+        txtCariStatus = new JTextField(14);
 
         String[] label = {"Mahasiswa_id", "JenisSurat_id", "TanggalAjukan",
                 "Status", "TanggalSelesai", "Petugas_id"};
@@ -75,6 +77,22 @@ public class FormPengajuan extends BaseForm {
         panelTombol.add(btnUbah);
         panelTombol.add(btnHapus);
 
+        // ---------- kotak pencarian ----------
+        JButton btnCari = new JButton("Cari status");
+        JButton btnSemua = new JButton("Tampilkan semua");
+        btnCari.addActionListener(e -> cariStatus());
+        btnSemua.addActionListener(e -> {
+            txtCariStatus.setText("");
+            muatTabel();
+        });
+
+        JPanel panelCari = new JPanel();
+        panelCari.add(new JLabel("Status:"));
+        panelCari.add(txtCariStatus);
+        panelCari.add(btnCari);
+        panelCari.add(btnSemua);
+        // -------------------------------------
+
         JPanel atas = new JPanel(new BorderLayout());
         atas.add(panelIsian("Isian Pengajuan", label, isian), BorderLayout.CENTER);
         atas.add(panelTombol, BorderLayout.SOUTH);
@@ -82,12 +100,30 @@ public class FormPengajuan extends BaseForm {
         setLayout(new BorderLayout(8, 8));
         add(atas, BorderLayout.NORTH);
         add(new JScrollPane(tabel), BorderLayout.CENTER);
+        add(panelCari, BorderLayout.SOUTH);
     }
 
     private void muatTabel() {
         try {
             List<Pengajuan> daftar = dao.ambilSemua();
             model.isiUlang(daftar);
+        } catch (AppException e) {
+            tampilkanKesalahan(e);
+        }
+    }
+
+    private void cariStatus() {
+        String status = txtCariStatus.getText().trim();
+        if (status.isEmpty()) {
+            muatTabel();
+            return;
+        }
+        try {
+            List<Pengajuan> hasil = dao.cariStatus(status);
+            model.isiUlang(hasil);
+            if (hasil.isEmpty()) {
+                pesan("Tidak ada pengajuan dengan status " + status + ".");
+            }
         } catch (AppException e) {
             tampilkanKesalahan(e);
         }

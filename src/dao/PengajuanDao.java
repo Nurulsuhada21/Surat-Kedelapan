@@ -1,11 +1,9 @@
 package dao;
 
 import exception.DataAccessException;
-import db.Koneksi;
 import model.Pengajuan;
 
 import java.sql.*;
-import java.util.ArrayList;
 import java.util.List;
 
 public class PengajuanDao extends BaseDao<Pengajuan> {
@@ -42,7 +40,6 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
         return "Pengajuan_id";
     }
 
-
     @Override
     protected Pengajuan dariBaris(ResultSet r) throws SQLException {
         Pengajuan p = new Pengajuan();
@@ -58,22 +55,12 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
         return p;
     }
 
+    // ---------- pencarian khas modul pengajuan ----------
+    public List<Pengajuan> cariMahasiswa(int mahasiswaId) throws DataAccessException {
+        return cariDengan("Mahasiswa_id", mahasiswaId);
+    }
 
-    /** Khas modul pengajuan - tidak diangkat ke BaseDao (lihat Keputusan 3). */
     public List<Pengajuan> cariStatus(String status) throws DataAccessException {
-        String sql = "SELECT * FROM pengajuan WHERE Status = ? ORDER BY id";
-        List<Pengajuan> hasil = new ArrayList<Pengajuan>();
-        try (Connection c = Koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, status);
-            try (ResultSet r = ps.executeQuery()) {
-                while (r.next()) {
-                    hasil.add(dariBaris(r));
-                }
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("gagal mencari pengajuan", e);
-        }
-        return hasil;
+        return cariDengan("Status", status);
     }
 }

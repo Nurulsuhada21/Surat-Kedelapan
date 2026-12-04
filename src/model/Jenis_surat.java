@@ -33,15 +33,25 @@ public class Jenis_surat extends BaseEntity{
         if (kode==null || kode.trim().isEmpty()){
             throw new ValidationException(" Kode ", " tidak boleh kosong");
         }
-        if (!kode.matches("\\d{16}")){
+        if (!kode.matches("SR\\d{3}")){
             throw new ValidationException(" Kode ", " harus 5 karakter");
         }
         if (nama==null || nama.trim().isEmpty()){
             throw new ValidationException(" nama ", " tidak boleh kosong");
         }
+        try {
+            int lama = Integer.parseInt(lama_proses_hari.trim());
+
+            if (lama <= 0) {
+                throw new ValidationException(" lama proses hari ", " harus lebih besar dari nol ");
+            }
+
+        } catch (NumberFormatException e) {
+            throw new ValidationException(" lama proses hari ", " harus berupa angka ");
+        }
     }
     @Override
     public String label(){
-        return  "(" + kode + ")" + nama;
+        return  "( " + kode + " )" + nama;
     }
 }

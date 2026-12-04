@@ -1,13 +1,12 @@
 package dao;
 
-import db.Koneksi;
 import exception.DataAccessException;
 import model.Mahasiswa;
 
-import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 
 public class MahasiswaDao extends BaseDao<Mahasiswa> {
 
@@ -31,11 +30,6 @@ public class MahasiswaDao extends BaseDao<Mahasiswa> {
     }
 
     @Override
-    protected  String kolomId() {
-        return "mahasiswa_id";
-    }
-
-    @Override
     protected Mahasiswa dariBaris(ResultSet r) throws SQLException {
         Mahasiswa p = new Mahasiswa();
         p.setId(r.getInt("mahasiswa_id"));
@@ -45,16 +39,21 @@ public class MahasiswaDao extends BaseDao<Mahasiswa> {
         return p;
     }
 
+    @Override
+    protected String kolomId() {
+        return "mahasiswa_id";
+    }
+
     public Mahasiswa cariNim(String nim) throws DataAccessException {
-        String sql = "SELECT * FROM mahasiswa WHERE nim = ?";
-        try (Connection c = Koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, nim);
-            try (ResultSet r = ps.executeQuery()) {
-                return r.next() ? dariBaris(r) : null;
-            }
-        } catch (SQLException e) {
-            throw new DataAccessException("gagal mencari mahasiswa", e);
-        }
+        List<Mahasiswa> hasil = cariDengan("nim", nim);
+        return hasil.isEmpty() ? null : hasil.get(0);
+    }
+
+    // ---------- pencarian khas modul mahasiswa ----------
+    public List<Mahasiswa> cariNama(String nama) throws DataAccessException {
+        return cariDengan("nama", nama);
+    }
+    public List<Mahasiswa> cariKelas(String kelas) throws DataAccessException {
+        return cariDengan("kelas", kelas);
     }
 }

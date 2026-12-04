@@ -4,14 +4,7 @@ import dao.MahasiswaDao;
 import exception.AppException;
 import model.Mahasiswa;
 
-import javax.swing.JButton;
-import javax.swing.JComponent;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.JTextField;
-import javax.swing.ListSelectionModel;
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import java.awt.BorderLayout;
 import java.util.List;
 
@@ -22,6 +15,7 @@ public class FormMahasiswa extends BaseForm {
     private JTextField txtNim;
     private JTextField txtNama;
     private JTextField txtKelas;
+    private JTextField txtCariKelas;
 
     private GenericTableModel<Mahasiswa> model;
     private JTable tabel;
@@ -37,6 +31,7 @@ public class FormMahasiswa extends BaseForm {
         txtNim = new JTextField();
         txtNama = new JTextField();
         txtKelas = new JTextField();
+        txtCariKelas = new JTextField(14);
 
         String[] label = {"NIM", "Nama", "Kelas"};
         JComponent[] isian = {txtNim, txtNama, txtKelas};
@@ -68,6 +63,19 @@ public class FormMahasiswa extends BaseForm {
         panelTombol.add(btnUbah);
         panelTombol.add(btnHapus);
 
+        JButton btnCari = new JButton("Cari kelas");
+        JButton btnSemua = new JButton("Tampilkan semua");
+        btnCari.addActionListener(e -> cariKelas());
+        btnSemua.addActionListener(e -> {
+            txtCariKelas.setText("");
+            muatTabel();
+        });
+        JPanel panelCari = new JPanel();
+        panelCari.add(new JLabel("Kelas:"));
+        panelCari.add(txtCariKelas);
+        panelCari.add(btnCari);
+        panelCari.add(btnSemua);
+
         JPanel atas = new JPanel(new BorderLayout());
         atas.add(panelIsian("Isian Mahasiswa", label, isian), BorderLayout.CENTER);
         atas.add(panelTombol, BorderLayout.SOUTH);
@@ -75,6 +83,7 @@ public class FormMahasiswa extends BaseForm {
         setLayout(new BorderLayout(8,8));
         add(atas, BorderLayout.NORTH);
         add(new JScrollPane(tabel), BorderLayout.CENTER);
+        add(panelCari, BorderLayout.SOUTH);
     }
 
     private void muatTabel() {
@@ -103,7 +112,11 @@ public class FormMahasiswa extends BaseForm {
 
     // mengambil isian layar menjadi objek. belum divalidasi
     private Mahasiswa dariIsian() {
-        Mahasiswa p = new Mahasiswa(txtNim.getText(), txtNama.getText(), txtKelas.getText());
+        Mahasiswa p = new Mahasiswa();
+        p.setId(idTerpilih);
+        p.setNim(txtNim.getText());
+        p.setNama(txtNama.getText());
+        p.setKelas(txtKelas.getText());
         p.setId(idTerpilih);
         return p;
     }
@@ -157,6 +170,24 @@ public class FormMahasiswa extends BaseForm {
             tampilkanKesalahan(e);
         }
     }
+
+    private void cariKelas() {
+        String kelas = txtCariKelas.getText().trim();
+        if (kelas.isEmpty()) {
+            muatTabel();
+            return;
+        }
+        try {
+            List<Mahasiswa> hasil = dao.cariKelas(kelas);
+            model.isiUlang(hasil);
+            if (hasil.isEmpty()) {
+                pesan("Tidak ada daftar mahasiswa dari kelas " + kelas + ".");
+            }
+        } catch (AppException e) {
+            tampilkanKesalahan(e);
+        }
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override

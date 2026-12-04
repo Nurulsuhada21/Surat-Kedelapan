@@ -22,7 +22,10 @@ public class MenuUtama extends BaseForm {
         JButton btnPengajuan = new JButton("Pengajuan");
         JButton btnKeluar = new JButton("Keluar");
 
+        btnMahasiswa.addActionListener(e -> new FormMahasiswa().setVisible(true));
+        btnJenisSurat.addActionListener(e -> new FormJenisSurat().setVisible(true));
         btnPetugas.addActionListener(e -> new FormPetugas().setVisible(true));
+        btnPengajuan.addActionListener(e -> new FormPengajuan().setVisible(true));
         btnKeluar.addActionListener(e -> dispose());
 
         JPanel isi = new JPanel(new GridLayout(5, 1, 8, 8));

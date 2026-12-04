@@ -1,4 +1,3 @@
-
 package dao;
 
 import exception.DataAccessException;
@@ -14,6 +13,11 @@ public class PetugasDao extends BaseDao<Petugas> {
     @Override
     protected String namaTabel() {
         return "petugas";
+    }
+
+    @Override
+    protected String kolomId() {
+        return "petugas_id";
     }
 
     @Override
@@ -48,7 +52,7 @@ public class PetugasDao extends BaseDao<Petugas> {
                 r.getString("alamat")
         );
 
-        p.setId(r.getInt("petugas_id"));
+        p.setId(r.getInt(kolomId())); // Bisa juga langsung memanggil kolomId() agar lebih konsisten
 
         return p;
     }

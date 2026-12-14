@@ -4,6 +4,7 @@ import exception.AppException;
 import exception.ValidationException;
 import dao.PengajuanDao;
 import model.Pengajuan;
+import model.StatusPengajuan;
 
 import javax.swing.*;
 import java.awt.*;
@@ -37,6 +38,7 @@ public class FormPengajuan extends BaseForm {
         txtJenisSurat_id = new JTextField();
         txtTanggalAjukan = new JTextField();
         txtStatus = new JTextField();
+        txtStatus.setEditable(false);
         txtTanggalSelesai = new JTextField();
         txtPetugas_id = new JTextField();
         txtCariStatus = new JTextField(14);
@@ -63,18 +65,21 @@ public class FormPengajuan extends BaseForm {
 
         JButton btnBaru = new JButton("Baru");
         JButton btnSimpan = new JButton("Simpan");
-        JButton btnUbah = new JButton("Ubah");
+        JButton btnProses = new JButton("Tandai diproses");
+        JButton btnSelesai = new JButton("Tandai selesai");
         JButton btnHapus = new JButton("Hapus");
 
         btnBaru.addActionListener(e -> kosongkan());
         btnSimpan.addActionListener(e -> simpan());
-        btnUbah.addActionListener(e -> ubah());
+        btnProses.addActionListener(e -> ubahStatus(StatusPengajuan.DIPROSES));
+        btnSelesai.addActionListener(e -> ubahStatus(StatusPengajuan.SELESAI));
         btnHapus.addActionListener(e -> hapus());
 
         JPanel panelTombol = new JPanel();
         panelTombol.add(btnBaru);
         panelTombol.add(btnSimpan);
-        panelTombol.add(btnUbah);
+        panelTombol.add(btnProses);
+        panelTombol.add(btnSelesai);
         panelTombol.add(btnHapus);
 
         // ---------- kotak pencarian ----------
@@ -161,12 +166,12 @@ public class FormPengajuan extends BaseForm {
     }
 
     /** Mengambil isian layar menjadi objek. Belum divalidasi di sini. */
-    private Pengajuan dariIsian() throws ValidationException {
+    private Pengajuan dariIsian(String status) throws ValidationException {
         Pengajuan p = new Pengajuan(
                 angka(txtMahasiswa_id, "Mahasiswa_id"),
                 angka(txtJenisSurat_id, "JenisSurat_id"),
                 txtTanggalAjukan.getText().trim(),
-                txtStatus.getText(),
+                status,
                 txtTanggalSelesai.getText().trim(),
                 angka(txtPetugas_id, "Petugas_id"));
         p.setId(idTerpilih);
@@ -175,7 +180,7 @@ public class FormPengajuan extends BaseForm {
 
     private void simpan() {
         try {
-            Pengajuan p = dariIsian();
+            Pengajuan p = dariIsian(StatusPengajuan.DIAJUKAN.teks());
             p.setId(0);
             dao.simpan(p);
             pesan("Tersimpan dengan id " + p.getId() + ".");
@@ -186,18 +191,16 @@ public class FormPengajuan extends BaseForm {
         }
     }
 
-    private void ubah() {
-        if (idTerpilih == 0) {
+    private void ubahStatus(StatusPengajuan baru) {
+        int baris = tabel.getSelectedRow();
+        if (baris < 0) {
             pesan("Pilih dulu satu baris di tabel.");
             return;
         }
         try {
-            if (dao.ubah(dariIsian())) {
-                pesan("Perubahan disimpan.");
-                muatTabel();
-            } else {
-                pesan("Tidak ada baris yang berubah.");
-            }
+            dao.ubahStatus(model.baris(baris), baru);
+            pesan("Status diubah menjadi " + baru.teks() + ".");
+            muatTabel();
         } catch (AppException e) {
             tampilkanKesalahan(e);
         }

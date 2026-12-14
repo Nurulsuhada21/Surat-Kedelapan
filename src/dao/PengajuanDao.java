@@ -1,16 +1,36 @@
 package dao;
 
+import db.Koneksi;
+import exception.AppException;
 import exception.DataAccessException;
+import exception.PengajuanGandaException;
+import exception.ValidationException;
+import model.Jenis_surat;
+import model.Mahasiswa;
 import model.Pengajuan;
+import model.StatusPengajuan;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLDataException;
+import java.sql.SQLException;
+import java.sql.Types;
 import java.util.List;
 
 public class PengajuanDao extends BaseDao<Pengajuan> {
 
+    private final MahasiswaDao mahasiswaDao = new MahasiswaDao();
+    private final JenisSuratDao jenisSuratDao = new JenisSuratDao();
+
     @Override
     protected String namaTabel() {
         return "pengajuan";
+    }
+
+    @Override
+    protected String kolomId() {
+        return "Pengajuan_id";
     }
 
     @Override
@@ -22,7 +42,6 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
     @Override
     protected void isiParameter(PreparedStatement ps, Pengajuan p)
             throws SQLException {
-        // Urutan di sini WAJIB sama dengan urutan di kolomData().
         ps.setInt(1, p.getMahasiswa_id());
         ps.setInt(2, p.getJenisSurat_id());
         ps.setDate(3, java.sql.Date.valueOf(p.getTanggalAjukan()));
@@ -35,32 +54,87 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
         }
         ps.setInt(6, p.getPetugas_id());
     }
-    @Override
-    protected String kolomId() {
-        return "Pengajuan_id";
-    }
 
     @Override
     protected Pengajuan dariBaris(ResultSet r) throws SQLException {
-        Pengajuan p = new Pengajuan();
-        p.setId(r.getInt("Pengajuan_id"));
-        p.setMahasiswa_id(r.getInt("Mahasiswa_id"));
-        p.setJenisSurat_id(r.getInt("JenisSurat_id"));
         java.sql.Date ajukan = r.getDate("TanggalAjukan");
-        p.setTanggalAjukan(ajukan == null ? null : ajukan.toString());
-        p.setStatus(r.getString("Status"));
         java.sql.Date selesai = r.getDate("TanggalSelesai");
-        p.setTanggalSelesai(selesai == null ? null : selesai.toString());
-        p.setPetugas_id(r.getInt("Petugas_id"));
+        Pengajuan p = new Pengajuan(
+                r.getInt("Mahasiswa_id"),
+                r.getInt("JenisSurat_id"),
+                ajukan == null ? null : ajukan.toString(),
+                statusDari(r.getString("Status")).teks(),
+                selesai == null ? null : selesai.toString(),
+                r.getInt("Petugas_id"));
+        p.setId(r.getInt("Pengajuan_id"));
         return p;
     }
 
-    // ---------- pencarian khas modul pengajuan ----------
+    /** Teks dari basis data bisa saja bukan nama status yang sah. */
+    private StatusPengajuan statusDari(String teks) throws SQLException {
+        try {
+            return StatusPengajuan.dari(teks);
+        } catch (IllegalArgumentException e) {
+            throw new SQLDataException("status '" + teks + "' tidak dikenal", e);
+        }
+    }
+
     public List<Pengajuan> cariMahasiswa(int mahasiswaId) throws DataAccessException {
         return cariDengan("Mahasiswa_id", mahasiswaId);
     }
 
     public List<Pengajuan> cariStatus(String status) throws DataAccessException {
         return cariDengan("Status", status);
+    }
+
+    @Override
+    public void simpan(Pengajuan p) throws AppException {
+        p.validasi();
+        try (Connection c = Koneksi.buka()) {
+            c.setAutoCommit(false);                 // transaksi dimulai
+            try {
+                // Baris mahasiswa dikunci sampai commit atau rollback. Petugas
+                // lain yang mengajukan untuk mahasiswa yang sama menunggu di sini.
+                Mahasiswa mhs = mahasiswaDao.kunci(c, p.getMahasiswa_id());
+                if (mhs == null) {
+                    throw new ValidationException("mahasiswa", "tidak ditemukan");
+                }
+                periksaAturan(p, mhs);
+                sisipkan(c, p);
+                c.commit();                         // tersimpan, kunci dilepas
+            } catch (AppException | SQLException e) {
+                c.rollback();                       // dibatalkan, kunci dilepas
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("gagal menyimpan data pengajuan", e);
+        }
+    }
+
+    /** Aturan tema: satu mahasiswa, satu pengajuan aktif per jenis surat. */
+    private void periksaAturan(Pengajuan p, Mahasiswa mhs) throws AppException {
+        Jenis_surat surat = jenisSuratDao.cariId(p.getJenisSurat_id());
+        if (surat == null) {
+            throw new ValidationException("jenis surat", "tidak ditemukan");
+        }
+        for (Pengajuan lama : cariMahasiswa(p.getMahasiswa_id())) {
+            if (lama.getJenisSurat_id() == p.getJenisSurat_id()
+                    && StatusPengajuan.dari(lama.getStatus()).aktif()) {
+                throw new PengajuanGandaException(mhs.getNama(), surat.getNama());
+            }
+        }
+    }
+
+    public void ubahStatus(Pengajuan dariLayar, StatusPengajuan baru)
+            throws AppException {
+        Pengajuan terkini = cariId(dariLayar.getId());
+        if (terkini == null) {
+            throw new ValidationException("pengajuan", "tidak ditemukan");
+        }
+        terkini.ubahStatus(baru);
+        if (baru == StatusPengajuan.SELESAI) {
+            terkini.setTanggalSelesai(java.time.LocalDate.now().toString());
+        }
+        ubah(terkini);
     }
 }

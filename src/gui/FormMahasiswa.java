@@ -8,7 +8,7 @@ import javax.swing.*;
 import java.awt.BorderLayout;
 import java.util.List;
 
-public class FormMahasiswa extends BaseForm {
+public class  FormMahasiswa extends BaseForm {
     private final MahasiswaDao dao = new MahasiswaDao();
 
     //jangan beri nilai awal disini

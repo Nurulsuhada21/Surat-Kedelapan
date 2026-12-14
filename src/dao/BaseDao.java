@@ -1,13 +1,21 @@
 package dao;
 
 import db.Koneksi;
+import exception.AppException;
 import exception.DataAccessException;
-import exception.ValidationException;
+import exception.DataDirujukException;
 import model.BaseEntity;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.SQLDataException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import util.Catatan;
 
 /** Pemilik: Koordinator Basis Data. Anggota lain menurunkan, tidak mengubah. */
 public abstract class BaseDao<T extends BaseEntity> {
@@ -28,24 +36,16 @@ public abstract class BaseDao<T extends BaseEntity> {
 
     // ---------- alur yang sama untuk semua tabel ----------
 
-    public void simpan(T objek) throws ValidationException, DataAccessException {
+    public void simpan(T objek) throws AppException {
         objek.validasi();
-        try (Connection c = Koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sqlInsert(),
-                     Statement.RETURN_GENERATED_KEYS)) {
-            isiParameter(ps, objek);
-            ps.executeUpdate();
-            try (ResultSet kunci = ps.getGeneratedKeys()) {
-                if (kunci.next()) {
-                    objek.setId(kunci.getInt(1));
-                }
-            }
+        try (Connection c = Koneksi.buka()) {
+            sisipkan(c, objek);
         } catch (SQLException e) {
             throw new DataAccessException("gagal menyimpan data " + namaTabel(), e);
         }
     }
 
-    public boolean ubah(T objek) throws ValidationException, DataAccessException {
+    public boolean ubah(T objek) throws AppException{
         objek.validasi();
         try (Connection c = Koneksi.buka();
              PreparedStatement ps = c.prepareStatement(sqlUpdate())) {
@@ -58,13 +58,18 @@ public abstract class BaseDao<T extends BaseEntity> {
         }
     }
 
-    public boolean hapus(int id) throws DataAccessException {
+    public boolean hapus(int id) throws AppException {
         String sql = "DELETE FROM " + namaTabel() + " WHERE " + kolomId() + " = ?";
         try (Connection c = Koneksi.buka();
              PreparedStatement ps = c.prepareStatement(sql)) {
             ps.setInt(1, id);
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
+            // SQLState kelas 23: pelanggaran integritas. Pada DELETE, satu-satunya
+            // sebabnya adalah kunci tamu: baris ini masih dirujuk tabel lain.
+            if (e.getSQLState() != null && e.getSQLState().startsWith("23")) {
+                throw new DataDirujukException(namaTabel(), e);
+            }
             throw new DataAccessException("gagal menghapus data " + namaTabel(), e);
         }
     }
@@ -76,7 +81,13 @@ public abstract class BaseDao<T extends BaseEntity> {
              PreparedStatement ps = c.prepareStatement(sql);
              ResultSet r = ps.executeQuery()) {
             while (r.next()) {
-                hasil.add(dariBaris(r));
+                try {
+                    hasil.add(dariBaris(r));
+                } catch (SQLDataException e) {
+                    // Daftar untuk ditampilkan: baris rusak dilewati dan dicatat.
+                    Catatan.log().log(Level.WARNING, "baris " + namaTabel()
+                            + " id " + r.getInt(kolomId()) + " dilewati", e);
+                }
             }
         } catch (SQLException e) {
             throw new DataAccessException("gagal membaca daftar " + namaTabel(), e);
@@ -97,13 +108,9 @@ public abstract class BaseDao<T extends BaseEntity> {
         }
     }
 
-    /**
-     * Mencari seluruh baris yang satu kolomnya bernilai tertentu.
-     *
-     * protected, bukan public: yang boleh memakainya hanya DAO turunan, yang
-     Jobsheet 13 – Menerapkan Generics untuk Penggunaan Ulang Kontrak pada Modul Kedua Halaman 9
-     * membungkusnya menjadi method bernama jelas seperti cariTujuan.
-     */
+    //mencari seluruh baris yang satu kolomnya bernilai tertentu
+    //protectec bukan public : yang boleh memakainya hanya DAO turunan yang membungkusnya
+    // menjadi method bernama jelas seperti cariTujuan
     protected List<T> cariDengan(String kolom, Object nilai)
             throws DataAccessException {
         if (!kolomDiizinkan(kolom)) {
@@ -136,6 +143,39 @@ public abstract class BaseDao<T extends BaseEntity> {
         }
         return false;
     }
+
+    //menyisipkan satu baris memakai koneksi milik pemanggil sehingga ikut
+    //transaksi pemanggil : baru tersimpan permanen saat pemanggil commit.
+    protected void sisipkan(Connection c, T objek) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(sqlInsert(),
+                Statement.RETURN_GENERATED_KEYS)) {
+            isiParameter(ps, objek);
+            ps.executeUpdate();
+            try (ResultSet kunci = ps.getGeneratedKeys()) {
+                if (kunci.next()) {
+                    objek.setId(kunci.getInt(1));
+                }
+            }
+        }
+    }
+
+    /**
+     * Membaca satu baris sekaligus menguncinya. Transaksi lain yang mengunci
+     * baris yang sama menunggu sampai transaksi c di-commit atau di-rollback.
+     */
+    protected T kunci(Connection c, int id) throws SQLException {
+        String sql = "SELECT * FROM " + namaTabel() + " WHERE " + kolomId() +" = ? FOR UPDATE";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            try (ResultSet r = ps.executeQuery()) {
+                return r.next() ? dariBaris(r) : null;
+            }
+        }
+    }
+
+
+
+
 
     // ---------- penyusun SQL ----------
 

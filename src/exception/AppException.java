@@ -1,4 +1,7 @@
 package exception;
+
+import java.util.logging.Level;
+
 public class AppException extends RuntimeException {
     public AppException(String pesan) {
         super(pesan);
@@ -12,6 +15,7 @@ public class AppException extends RuntimeException {
     public String pesanPengguna() {
         return getMessage();
     }
-
+    public Level tingkatCatatan() {return Level.SEVERE;
+    }
 
 }

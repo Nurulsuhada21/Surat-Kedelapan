@@ -19,7 +19,7 @@ public class KoneksiGagalException extends DataAccessException {
         String keadaan = ((SQLException) getCause()).getSQLState();
         if ("28000".equals(keadaan)) {
             return "Nama pengguna atau kata sandi ditolak;"
-                    + " periksa sitiket.properties.";
+                    + " periksa pengajuansurat.properties.";
         }
         if ("42000".equals(keadaan)) {
             return "Database sitiket belum dibuat; jalankan skrip SQL-nya.";

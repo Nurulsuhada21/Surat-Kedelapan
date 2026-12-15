@@ -7,6 +7,7 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import util.Catatan;
 
 public class MenuUtama extends BaseForm {
 
@@ -44,6 +45,8 @@ public class MenuUtama extends BaseForm {
     }
 
     public static void main(String[] args) {
+        Catatan.pasangJaringTerakhir();
+        Catatan.log().info("Pengajuan Surat Keterangan dimulai");
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {

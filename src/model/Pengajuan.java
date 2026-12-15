@@ -1,8 +1,9 @@
 package model;
 
+import exception.StatusTidakSahException;
 import exception.ValidationException;
 
-/** MODUL TRANSAKSI: PENGAJUAN.PEMILIK NURUL SUHADA */
+/** MODUL TRANSAKSI: PENGAJUAN. PEMILIK NURUL SUHADA */
 public class Pengajuan extends BaseEntity {
 
     private int Mahasiswa_id;
@@ -15,7 +16,8 @@ public class Pengajuan extends BaseEntity {
     public Pengajuan() {
     }
 
-    public Pengajuan(int Mahasiswa_id, int JenisSurat_id, String TanggalAjukan, String Status, String TanggalSelesai, int Petugas_id) {
+    public Pengajuan(int Mahasiswa_id, int JenisSurat_id, String TanggalAjukan,
+                     String Status, String TanggalSelesai, int Petugas_id) {
         this.Mahasiswa_id = Mahasiswa_id;
         this.JenisSurat_id = JenisSurat_id;
         this.TanggalAjukan = TanggalAjukan;
@@ -25,22 +27,37 @@ public class Pengajuan extends BaseEntity {
     }
 
     public int getMahasiswa_id() { return Mahasiswa_id; }
-    public void setMahasiswa_id(int Mahasiswa_id) { this.Mahasiswa_id =Mahasiswa_id; }
+    public void setMahasiswa_id(int Mahasiswa_id) { this.Mahasiswa_id = Mahasiswa_id; }
 
-    public int getJenisSurat_id () { return JenisSurat_id ; }
-    public void setJenisSurat_id (int JenisSurat_id ) { this.JenisSurat_id  = JenisSurat_id ; }
+    public int getJenisSurat_id() { return JenisSurat_id; }
+    public void setJenisSurat_id(int JenisSurat_id) { this.JenisSurat_id = JenisSurat_id; }
 
     public String getTanggalAjukan() { return TanggalAjukan; }
     public void setTanggalAjukan(String TanggalAjukan) { this.TanggalAjukan = TanggalAjukan; }
 
     public String getStatus() { return Status; }
-    public void setStatus(String Status) { this.Status = Status; }
+    // tidak ada setStatus: status hanya berubah lewat ubahStatus()
 
     public String getTanggalSelesai() { return TanggalSelesai; }
     public void setTanggalSelesai(String TanggalSelesai) { this.TanggalSelesai = TanggalSelesai; }
 
     public int getPetugas_id() { return Petugas_id; }
     public void setPetugas_id(int Petugas_id) { this.Petugas_id = Petugas_id; }
+
+    /** Satu-satunya pintu untuk mengubah status. */
+    public void ubahStatus(StatusPengajuan baru) throws StatusTidakSahException {
+        String tujuan = baru == null ? "kosong" : baru.teks();
+        StatusPengajuan sekarang;
+        try {
+            sekarang = StatusPengajuan.dari(Status);
+        } catch (IllegalArgumentException e) {
+            throw new StatusTidakSahException(String.valueOf(Status), tujuan);
+        }
+        if (baru == null || !sekarang.bolehMenjadi(baru)) {
+            throw new StatusTidakSahException(sekarang.teks(), tujuan);
+        }
+        Status = baru.teks();
+    }
 
     @Override
     public void validasi() throws ValidationException {
@@ -63,6 +80,6 @@ public class Pengajuan extends BaseEntity {
 
     @Override
     public String label() {
-        return "pengajuan surat-" + Mahasiswa_id + "("+ Status + ")";
+        return "pengajuan surat-" + Mahasiswa_id + "(" + Status + ")";
     }
 }

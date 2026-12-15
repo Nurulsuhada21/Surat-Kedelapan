@@ -28,26 +28,35 @@ public class Jenis_surat extends BaseEntity{
     public void setLama_proses_hari(String lama_proses_hari){this.lama_proses_hari=lama_proses_hari;}
 
     @Override
-    public void validasi() throws ValidationException{
+    public void validasi() throws ValidationException {
 
-        if (kode==null || kode.trim().isEmpty()){
-            throw new ValidationException(" Kode ", " tidak boleh kosong");
+        if (kode == null || !kode.matches("SR\\d{3}")) {
+            throw new ValidationException(
+                    "kode",
+                    "harus menggunakan format SR001");
         }
-        if (!kode.matches("SR\\d{3}")){
-            throw new ValidationException(" Kode ", " harus 5 karakter");
+
+        if (nama == null || nama.trim().isEmpty()) {
+            throw new ValidationException(
+                    "nama",
+                    "tidak boleh kosong");
         }
-        if (nama==null || nama.trim().isEmpty()){
-            throw new ValidationException(" nama ", " tidak boleh kosong");
-        }
+
         try {
-            int lama = Integer.parseInt(lama_proses_hari.trim());
+
+            int lama = Integer.parseInt(lama_proses_hari);
 
             if (lama <= 0) {
-                throw new ValidationException(" lama proses hari ", " harus lebih besar dari nol ");
+                throw new ValidationException(
+                        "lama proses hari",
+                        "harus lebih dari 0");
             }
 
         } catch (NumberFormatException e) {
-            throw new ValidationException(" lama proses hari ", " harus berupa angka ");
+
+            throw new ValidationException(
+                    "lama proses hari",
+                    "harus berupa angka");
         }
     }
     @Override

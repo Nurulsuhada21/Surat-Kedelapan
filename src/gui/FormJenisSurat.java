@@ -191,7 +191,7 @@ public class FormJenisSurat extends BaseForm {
             pesan("Pilih dulu satu baris di tabel.");
             return;
         }
-        if (!konfirmasi("Hapus penumpang dengan id " + idTerpilih + "?")) {
+        if (!konfirmasi("Hapus jenis surat dengan id " + idTerpilih + "?")) {
             return;
         }
         try {

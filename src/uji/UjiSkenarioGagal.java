@@ -3,23 +3,25 @@ package uji;
 import dao.PengajuanDao;
 import dao.MahasiswaDao;
 import dao.JenisSuratDao;
+import dao.PetugasDao;
 
 import exception.AppException;
 import exception.PengajuanGandaException;
 import exception.StatusTidakSahException;
 import exception.ValidationException;
 import exception.DataDirujukException;
-import exception.StatusTidakSahException;
 
 import model.Pengajuan;
 import model.StatusPengajuan;
 import model.Mahasiswa;
 import model.Jenis_surat;
+import model.Petugas;
 
 import util.Catatan;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 import java.util.concurrent.CountDownLatch;
 
 public class UjiSkenarioGagal {
@@ -33,6 +35,9 @@ public class UjiSkenarioGagal {
 
     private static final JenisSuratDao DAO_JENIS_SURAT =
             new JenisSuratDao();
+
+    private static final PetugasDao DAO_PETUGAS =
+            new PetugasDao();
 
     // Data pengujian
     private static final int MAHASISWA = 1;
@@ -49,6 +54,7 @@ public class UjiSkenarioGagal {
 
         // ==========================================
         // PENGUJIAN MODUL PENGAJUAN
+        // Nurul Suhada
         // ==========================================
 
         System.out.println("\n====================================");
@@ -74,6 +80,7 @@ public class UjiSkenarioGagal {
 
         // ==========================================
         // PENGUJIAN MODUL MAHASISWA
+        // Mayanda Febri Yanti
         // ==========================================
 
         System.out.println("\n====================================");
@@ -98,6 +105,7 @@ public class UjiSkenarioGagal {
 
         // ==========================================
         // PENGUJIAN MODUL JENIS SURAT
+        // Nabila Meilia Ishlahul Jannah
         // ==========================================
 
         System.out.println("\n====================================");
@@ -119,7 +127,35 @@ public class UjiSkenarioGagal {
             Catatan.kesalahan(e);
         }
 
-        // Ringkasan seluruh pengujian
+        // ==========================================
+        // PENGUJIAN MODUL PETUGAS
+        // Mulhim
+        // ==========================================
+
+        System.out.println("\n====================================");
+        System.out.println("PENGUJIAN MODUL PETUGAS");
+        System.out.println("====================================");
+
+        try {
+
+            ujiValidasiPetugas(uji);
+            ujiDaoPetugas(uji);
+
+        } catch (AppException e) {
+
+            uji.periksa(
+                    "Skenario Petugas berjalan sampai selesai",
+                    false,
+                    e.pesanPengguna()
+            );
+
+            Catatan.kesalahan(e);
+        }
+
+        // ==========================================
+        // RINGKASAN SELURUH PENGUJIAN
+        // ==========================================
+
         System.out.println("\n====================================");
         System.out.println("RINGKASAN SELURUH PENGUJIAN");
         System.out.println("====================================");
@@ -259,7 +295,7 @@ public class UjiSkenarioGagal {
                 tersimpan + " tersimpan, "
                         + ditolakGanda + " ditolak karena ganda, "
                         + "Baris jenis A: " + jumlahBaris
-                        + ", hasil: " + java.util.Arrays.toString(hasil)
+                        + ", hasil: " + Arrays.toString(hasil)
         );
     }
 
@@ -365,7 +401,6 @@ public class UjiSkenarioGagal {
         Mahasiswa mahasiswa =
                 DAO_MAHASISWA.cariNim("6304250001");
 
-        // Memastikan data mahasiswa tersedia
         if (mahasiswa == null) {
 
             uji.periksa(
@@ -377,7 +412,6 @@ public class UjiSkenarioGagal {
             return;
         }
 
-        // Memastikan mahasiswa memiliki pengajuan
         if (DAO_PENGAJUAN.cariMahasiswa(
                 mahasiswa.getId()).isEmpty()) {
 
@@ -458,7 +492,6 @@ public class UjiSkenarioGagal {
         Jenis_surat sebelum =
                 DAO_JENIS_SURAT.cariId(id);
 
-        // Memastikan jenis surat tersedia
         if (sebelum == null) {
 
             uji.periksa(
@@ -470,7 +503,6 @@ public class UjiSkenarioGagal {
             return;
         }
 
-        // Memastikan jenis surat digunakan oleh pengajuan uji
         if (baris(MAHASISWA, id).isEmpty()) {
 
             uji.periksa(
@@ -516,6 +548,163 @@ public class UjiSkenarioGagal {
 
 
     // ==========================================
+    // 4. MODUL PETUGAS
+    // ==========================================
+
+    private static void ujiValidasiPetugas(Penguji uji) {
+
+        // Kasus 21: Isian petugas sah
+        uji.harusBerhasil(
+                "Petugas dengan isian lengkap",
+                () -> new Petugas(
+                        "Andi Pratama",
+                        "Laki-laki",
+                        "081234567890",
+                        "Jl. Sudirman, Bengkalis"
+                ).validasi()
+        );
+
+        // Kasus 22: Nama kosong
+        uji.harusDitolak(
+                "Nama petugas kosong",
+                ValidationException.class,
+                () -> new Petugas(
+                        "",
+                        "Laki-laki",
+                        "081234567890",
+                        "Jl. Sudirman"
+                ).validasi()
+        );
+
+        // Kasus 23: Jenis kelamin kosong
+        uji.harusDitolak(
+                "Jenis kelamin kosong",
+                ValidationException.class,
+                () -> new Petugas(
+                        "Andi Pratama",
+                        "",
+                        "081234567890",
+                        "Jl. Sudirman"
+                ).validasi()
+        );
+
+        // Kasus 24: Nomor telepon kosong
+        uji.harusDitolak(
+                "Nomor telepon kosong",
+                ValidationException.class,
+                () -> new Petugas(
+                        "Andi Pratama",
+                        "Laki-laki",
+                        "",
+                        "Jl. Sudirman"
+                ).validasi()
+        );
+
+        // Kasus 25: Alamat kosong
+        uji.harusDitolak(
+                "Alamat kosong",
+                ValidationException.class,
+                () -> new Petugas(
+                        "Andi Pratama",
+                        "Laki-laki",
+                        "081234567890",
+                        ""
+                ).validasi()
+        );
+    }
+
+
+    private static void ujiDaoPetugas(Penguji uji)
+            throws AppException {
+
+        String teleponAwal = "081234567890";
+        String teleponBaru = "082345678901";
+
+        // Memastikan nomor telepon belum digunakan
+        // agar tidak mengubah atau menghapus data lain
+        if (DAO_PETUGAS.cariTelepon(teleponAwal) != null ||
+                DAO_PETUGAS.cariTelepon(teleponBaru) != null) {
+
+            uji.periksa(
+                    "Nomor telepon untuk data uji tersedia",
+                    false,
+                    "Nomor telepon uji sudah digunakan"
+            );
+
+            return;
+        }
+
+        Petugas petugas = new Petugas(
+                "Andi Pratama",
+                "Laki-laki",
+                teleponAwal,
+                "Jl. Sudirman, Bengkalis"
+        );
+
+        // Kasus 26: Simpan petugas
+        uji.harusBerhasil(
+                "Menyimpan data petugas",
+                () -> DAO_PETUGAS.simpan(petugas)
+        );
+
+        Petugas ditemukan =
+                DAO_PETUGAS.cariTelepon(teleponAwal);
+
+        // Memastikan data yang ditemukan adalah data uji
+        boolean ditemukanBenar =
+                ditemukan != null &&
+                        petugas.getId() > 0 &&
+                        ditemukan.getId() == petugas.getId();
+
+        // Kasus 27: Cari petugas berdasarkan telepon
+        uji.periksa(
+                "Mencari petugas berdasarkan telepon",
+                ditemukanBenar,
+                ditemukan == null
+                        ? "Data tidak ditemukan"
+                        : ditemukan.getNama()
+        );
+
+        if (ditemukanBenar) {
+
+            // Kasus 28: Mengubah data petugas
+            uji.harusBerhasil(
+                    "Mengubah data petugas",
+                    () -> {
+
+                        ditemukan.setTelepon(teleponBaru);
+
+                        DAO_PETUGAS.ubah(ditemukan);
+                    }
+            );
+
+            // Kasus 29: Memastikan telepon berhasil diubah
+            Petugas sesudah =
+                    DAO_PETUGAS.cariTelepon(teleponBaru);
+
+            boolean berubah =
+                    sesudah != null &&
+                            sesudah.getId() == ditemukan.getId() &&
+                            DAO_PETUGAS.cariTelepon(teleponAwal) == null;
+
+            uji.periksa(
+                    "Memeriksa perubahan telepon",
+                    berubah,
+                    berubah
+                            ? "Telepon berhasil diperbarui"
+                            : "Telepon gagal diperbarui"
+            );
+
+            // Kasus 30: Menghapus data petugas
+            uji.harusBerhasil(
+                    "Menghapus data petugas",
+                    () -> DAO_PETUGAS.hapus(ditemukan.getId())
+            );
+        }
+    }
+
+
+    // ==========================================
     // METHOD PEMBANTU
     // ==========================================
 
@@ -540,7 +729,7 @@ public class UjiSkenarioGagal {
             throws AppException {
 
         List<Pengajuan> hasil =
-                new ArrayList<Pengajuan>();
+                new ArrayList<>();
 
         for (Pengajuan p :
                 DAO_PENGAJUAN.cariMahasiswa(mahasiswaId)) {

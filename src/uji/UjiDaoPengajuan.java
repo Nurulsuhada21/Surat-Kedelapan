@@ -3,7 +3,6 @@ package uji;
 import dao.PengajuanDao;
 import exception.AppException;
 import model.Pengajuan;
-import exception.StatusTidakSahException;
 
 import java.util.List;
 

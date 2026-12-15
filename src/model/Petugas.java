@@ -1,4 +1,3 @@
-
 package model;
 
 import exception.ValidationException;
@@ -83,6 +82,11 @@ public class Petugas extends BaseEntity {
                     "Telepon", "tidak boleh kosong"
             );
         }
+
+        if (alamat == null || alamat.trim().isEmpty()) {
+            throw new ValidationException("Alamat", "tidak boleh kosong");
+        }
+
     }
 
     // Label data

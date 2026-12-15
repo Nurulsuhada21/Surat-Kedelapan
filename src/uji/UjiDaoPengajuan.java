@@ -1,8 +1,9 @@
 package uji;
 
-import dao.PengajuanDao;
 import exception.AppException;
+import dao.PengajuanDao;
 import model.Pengajuan;
+import model.StatusPengajuan;
 
 import java.util.List;
 
@@ -11,48 +12,73 @@ public class UjiDaoPengajuan {
     public static void main(String[] args) {
         PengajuanDao dao = new PengajuanDao();
 
+        int mahasiswaId = 1;
+        int jenisSuratId = 1;
+
         try {
-            Pengajuan baru = new Pengajuan(1, 1, "2026-11-23", "Diajukan", "", 1);
-            dao.simpan(baru);
-            System.out.println("[simpan    ] id dari AUTO_INCREMENT = "
-                    + baru.getId());
+            // 1. Cari pengajuan lama yang masih aktif
+            List<Pengajuan> data = dao.cariMahasiswa(mahasiswaId);
+            Pengajuan pengajuanAktif = null;
 
-            Pengajuan dibaca = dao.cariId(baru.getId());
-            System.out.println("[cariId    ] " + dibaca.label());
+            for (Pengajuan p : data) {
+                boolean aktif =
+                        "Diajukan".equalsIgnoreCase(p.getStatus())
+                                || "Diproses".equalsIgnoreCase(p.getStatus());
 
-            List<Pengajuan> diajukan = dao.cariStatus("Diajukan");
-            System.out.println("[cariStatus] jumlah baris = " + diajukan.size());
-
-            dibaca.setStatus("Selesai");
-            System.out.println("[ubah      ] berhasil? " + dao.ubah(dibaca));
-
-            List<Pengajuan> semua = dao.ambilSemua();
-            System.out.println("[ambilSemua] jumlah baris = " + semua.size());
-            for (Pengajuan p : semua) {
-                System.out.println("             " + p.getId() + ". " + p.label());
+                if (p.getJenisSurat_id() == jenisSuratId && aktif) {
+                    pengajuanAktif = p;
+                    break;
+                }
             }
 
-            System.out.println("[hapus     ] berhasil? "
-                    + dao.hapus(baru.getId()));
-            System.out.println("[hapus     ] id tak ada, berhasil? "
-                    + dao.hapus(999999));
+            if (pengajuanAktif == null) {
+                System.out.println("Tidak ditemukan pengajuan aktif untuk pengujian.");
+                return;
+            }
+
+            // 2. Catat jumlah data sebelum percobaan ditolak
+            int jumlahSebelum = dao.cariMahasiswa(mahasiswaId).size();
+
+            // 3. Coba mengajukan jenis surat yang sama
+            try {
+                dao.simpan(new Pengajuan(
+                        mahasiswaId, jenisSuratId,
+                        "2026-12-05", "Diajukan", "", 1
+                ));
+
+                System.out.println("[penolakan] GAGAL - pengajuan seharusnya ditolak");
+            } catch (AppException e) {
+                System.out.println("[penolakan] " + e.pesanPengguna());
+            }
+
+            // 4. Periksa jumlah data setelah percobaan ditolak
+            int jumlahSesudah = dao.cariMahasiswa(mahasiswaId).size();
+
+            System.out.println("[data      ] sebelum = " + jumlahSebelum);
+            System.out.println("[data      ] sesudah = " + jumlahSesudah);
+            System.out.println("[data      ] tidak bertambah? "
+                    + (jumlahSebelum == jumlahSesudah));
+
+            // 5. Ubah pengajuan lama menjadi Selesai (lewat ubahStatus)
+            if ("Diajukan".equalsIgnoreCase(pengajuanAktif.getStatus())) {
+                dao.ubahStatus(pengajuanAktif, StatusPengajuan.DIPROSES);
+            }
+            dao.ubahStatus(pengajuanAktif, StatusPengajuan.SELESAI);
+            System.out.println("[ubah      ] pengajuan lama menjadi Selesai");
+
+            // 6. Coba mengajukan kembali jenis surat yang sama
+            Pengajuan pengajuanBaru = new Pengajuan(
+                    mahasiswaId, jenisSuratId,
+                    "2026-12-05", "Diajukan", "", 1
+            );
+
+            dao.simpan(pengajuanBaru);
+
+            System.out.println("[pengajuan ] diterima kembali, id = "
+                    + pengajuanBaru.getId());
 
         } catch (AppException e) {
             System.out.println(e.pesanPengguna());
-            // baris diagnosa sementara: menampilkan penyebab asli dari MySQL
-            Throwable sebab = e.getCause();
-            while (sebab != null) {
-                System.out.println("PENYEBAB ASLI: " + sebab);
-                sebab = sebab.getCause();
-            }
-        }
-
-        // data yang ditolak sebelum menyentuh basis data
-        try {
-            dao.simpan(new Pengajuan(0, 1, "2026-11-23", "Diajukan", "", 1));
-            System.out.println("[validasi  ] TIDAK TERJADI - seharusnya ditolak");
-        } catch (AppException e) {
-            System.out.println("[validasi  ] " + e.pesanPengguna());
         }
     }
 }

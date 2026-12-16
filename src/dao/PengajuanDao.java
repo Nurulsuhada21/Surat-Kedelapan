@@ -33,8 +33,6 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
         return "Pengajuan_id";
     }
 
-    // "keterangan" sengaja TIDAK dimasukkan di sini: kolom itu hanya diisi
-    // oleh method tolak(), supaya simpan() dan ubah() tidak menimpanya.
     @Override
     protected String[] kolomData() {
         return new String[]{"Mahasiswa_id", "JenisSurat_id", "TanggalAjukan",
@@ -69,7 +67,6 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
                 selesai == null ? null : selesai.toString(),
                 r.getInt("Petugas_id"));
         p.setId(r.getInt("Pengajuan_id"));
-        p.setKeterangan(r.getString("keterangan"));
         return p;
     }
 
@@ -139,31 +136,5 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
             terkini.setTanggalSelesai(java.time.LocalDate.now().toString());
         }
         ubah(terkini);
-    }
-
-    /** Menolak pengajuan: status menjadi Ditolak dan alasan wajib diisi. */
-    public void tolak(Pengajuan dariLayar, String alasan) throws AppException {
-        if (alasan == null || alasan.trim().isEmpty()) {
-            throw new ValidationException("keterangan", "wajib diisi bila ditolak");
-        }
-        Pengajuan terkini = cariId(dariLayar.getId());
-        if (terkini == null) {
-            throw new ValidationException("pengajuan", "tidak ditemukan");
-        }
-        // Memeriksa alur status; melempar exception bila tidak boleh ditolak
-        // (misalnya sudah Selesai). Belum menyimpan apa pun ke basis data.
-        terkini.ubahStatus(StatusPengajuan.DITOLAK);
-
-        String sql = "UPDATE pengajuan SET Status = ?, TanggalSelesai = NULL, "
-                + "keterangan = ? WHERE Pengajuan_id = ?";
-        try (Connection c = Koneksi.buka();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-            ps.setString(1, StatusPengajuan.DITOLAK.teks());
-            ps.setString(2, alasan.trim());
-            ps.setInt(3, terkini.getId());
-            ps.executeUpdate();
-        } catch (SQLException e) {
-            throw new DataAccessException("gagal menolak pengajuan", e);
-        }
     }
 }

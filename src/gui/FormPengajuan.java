@@ -49,12 +49,13 @@ public class FormPengajuan extends BaseForm {
                 txtTanggalAjukan, txtStatus, txtTanggalSelesai, txtPetugas_id};
 
         String[] kolom = {"Mahasiswa_id", "JenisSurat_id", "TanggalAjukan",
-                "Status", "TanggalSelesai", "Petugas_id"};
+                "Status", "TanggalSelesai", "Petugas_id", "Keterangan"};
 
         model = new GenericTableModel<Pengajuan>(kolom,
                 p -> new Object[]{p.getMahasiswa_id(), p.getJenisSurat_id(),
                         p.getTanggalAjukan(), p.getStatus(),
-                        p.getTanggalSelesai(), p.getPetugas_id()});
+                        p.getTanggalSelesai(), p.getPetugas_id(),
+                        p.getKeterangan()});
         tabel = new JTable(model);
         tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         tabel.getSelectionModel().addListSelectionListener(e -> {

@@ -67,12 +67,14 @@ public class FormPengajuan extends BaseForm {
         JButton btnSimpan = new JButton("Simpan");
         JButton btnProses = new JButton("Tandai diproses");
         JButton btnSelesai = new JButton("Tandai selesai");
+        JButton btnTolak = new JButton("Tolak");
         JButton btnHapus = new JButton("Hapus");
 
         btnBaru.addActionListener(e -> kosongkan());
         btnSimpan.addActionListener(e -> simpan());
         btnProses.addActionListener(e -> ubahStatus(StatusPengajuan.DIPROSES));
         btnSelesai.addActionListener(e -> ubahStatus(StatusPengajuan.SELESAI));
+        btnTolak.addActionListener(e -> tolak());
         btnHapus.addActionListener(e -> hapus());
 
         JPanel panelTombol = new JPanel();
@@ -80,6 +82,7 @@ public class FormPengajuan extends BaseForm {
         panelTombol.add(btnSimpan);
         panelTombol.add(btnProses);
         panelTombol.add(btnSelesai);
+        panelTombol.add(btnTolak);
         panelTombol.add(btnHapus);
 
         // ---------- kotak pencarian ----------
@@ -200,6 +203,26 @@ public class FormPengajuan extends BaseForm {
         try {
             dao.ubahStatus(model.baris(baris), baru);
             pesan("Status diubah menjadi " + baru.teks() + ".");
+            muatTabel();
+        } catch (AppException e) {
+            tampilkanKesalahan(e);
+        }
+    }
+
+    /** Menolak pengajuan terpilih; alasan wajib diisi. */
+    private void tolak() {
+        int baris = tabel.getSelectedRow();
+        if (baris < 0) {
+            pesan("Pilih dulu satu baris di tabel.");
+            return;
+        }
+        String alasan = JOptionPane.showInputDialog(this, "Alasan penolakan:");
+        if (alasan == null) {
+            return; // dibatalkan
+        }
+        try {
+            dao.tolak(model.baris(baris), alasan);
+            pesan("Pengajuan ditolak.");
             muatTabel();
         } catch (AppException e) {
             tampilkanKesalahan(e);

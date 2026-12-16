@@ -2,7 +2,8 @@ package model;
 
 public enum StatusPengajuan {
 
-    DIAJUKAN("Diajukan"), DIPROSES("Diproses"), SELESAI("Selesai");
+    DIAJUKAN("Diajukan"), DIPROSES("Diproses"),
+    SELESAI("Selesai"), DITOLAK("Ditolak");
 
     private final String teks;
 
@@ -10,28 +11,26 @@ public enum StatusPengajuan {
         this.teks = teks;
     }
 
-    /** Teks yang disimpan di kolom Status. */
     public String teks() {
         return teks;
     }
 
-    /** DIAJUKAN boleh menjadi DIPROSES; DIPROSES boleh menjadi SELESAI. */
+    /** DIAJUKAN -> DIPROSES/DITOLAK; DIPROSES -> SELESAI/DITOLAK. */
     public boolean bolehMenjadi(StatusPengajuan baru) {
         if (this == DIAJUKAN) {
-            return baru == DIPROSES;
+            return baru == DIPROSES || baru == DITOLAK;
         }
         if (this == DIPROSES) {
-            return baru == SELESAI;
+            return baru == SELESAI || baru == DITOLAK;
         }
         return false;
     }
 
-    /** Pengajuan aktif: belum selesai. */
+    /** Aktif = Diajukan atau Diproses saja. */
     public boolean aktif() {
-        return this != SELESAI;
+        return this == DIAJUKAN || this == DIPROSES;
     }
 
-    /** Menerjemahkan teks dari basis data; huruf besar-kecil tidak dibedakan. */
     public static StatusPengajuan dari(String teks) {
         String t = teks == null ? "" : teks.trim();
         for (StatusPengajuan s : values()) {

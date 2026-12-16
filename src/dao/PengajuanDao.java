@@ -137,4 +137,29 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
         }
         ubah(terkini);
     }
+    /** Menolak pengajuan: status menjadi Ditolak dan alasan wajib diisi. */
+    public void tolak(Pengajuan dariLayar, String alasan) throws AppException {
+        if (alasan == null || alasan.trim().isEmpty()) {
+            throw new ValidationException("keterangan", "wajib diisi bila ditolak");
+        }
+        Pengajuan terkini = cariId(dariLayar.getId());
+        if (terkini == null) {
+            throw new ValidationException("pengajuan", "tidak ditemukan");
+        }
+        // Memeriksa alur status; melempar exception bila tidak boleh ditolak
+        // (misalnya sudah Selesai). Belum menyimpan apa pun ke basis data.
+        terkini.ubahStatus(StatusPengajuan.DITOLAK);
+
+        String sql = "UPDATE pengajuan SET Status = ?, TanggalSelesai = NULL, "
+                + "keterangan = ? WHERE Pengajuan_id = ?";
+        try (Connection c = Koneksi.buka();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, StatusPengajuan.DITOLAK.teks());
+            ps.setString(2, alasan.trim());
+            ps.setInt(3, terkini.getId());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("gagal menolak pengajuan", e);
+        }
+    }
 }

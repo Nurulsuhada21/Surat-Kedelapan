@@ -33,6 +33,8 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
         return "Pengajuan_id";
     }
 
+    // "keterangan" sengaja TIDAK dimasukkan di sini: kolom itu hanya diisi
+    // oleh method tolak(), supaya simpan() dan ubah() tidak menimpanya.
     @Override
     protected String[] kolomData() {
         return new String[]{"Mahasiswa_id", "JenisSurat_id", "TanggalAjukan",
@@ -67,6 +69,7 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
                 selesai == null ? null : selesai.toString(),
                 r.getInt("Petugas_id"));
         p.setId(r.getInt("Pengajuan_id"));
+        p.setKeterangan(r.getString("keterangan"));
         return p;
     }
 
@@ -137,6 +140,7 @@ public class PengajuanDao extends BaseDao<Pengajuan> {
         }
         ubah(terkini);
     }
+
     /** Menolak pengajuan: status menjadi Ditolak dan alasan wajib diisi. */
     public void tolak(Pengajuan dariLayar, String alasan) throws AppException {
         if (alasan == null || alasan.trim().isEmpty()) {
